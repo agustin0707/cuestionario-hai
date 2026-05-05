@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HAI Group — Brief Digital</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #f4f9f8;
+      color: #1a3532;
+      position: relative;
+      overflow-x: hidden;
+    }
+    /* Decorative background blobs */
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.35;
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::before {
+      width: 460px; height: 460px;
+      background: radial-gradient(circle, #41B3AA 0%, transparent 70%);
+      top: -160px; right: -120px;
+    }
+    body::after {
+      width: 520px; height: 520px;
+      background: radial-gradient(circle, #0A7465 0%, transparent 70%);
+      bottom: -200px; left: -180px;
+    }
+    .hq-wrap { position: relative; z-index: 1; min-height: 100vh; padding: 0; }
+
+    /* Header */
+    .hq-header {
+      background: linear-gradient(135deg, #0D5746 0%, #0A7465 40%, #17A19A 80%, #41B3AA 100%);
+      padding: 22px 32px;
+      display: flex; align-items: center; gap: 18px;
+      position: relative; overflow: hidden;
+      box-shadow: 0 6px 24px rgba(13, 87, 70, 0.15);
+    }
+    .hq-header::after {
+      content: ""; position: absolute; right: -80px; top: -80px;
+      width: 240px; height: 240px;
+      background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hq-logo-container {
+      flex-shrink: 0;
+      width: 110px;
+      height: 56px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 12px;
+      padding: 8px 14px;
+      backdrop-filter: blur(4px);
+    }
+    .hq-logo-container img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .hq-header-text h1 { font-size: 19px; font-weight: 600; color: #fff; letter-spacing: -0.3px; }
+    .hq-header-text p { font-size: 11.5px; color: #B3E0DD; font-weight: 400; margin-top: 3px; letter-spacing: 0.2px; }
+
+    /* Progress bar */
+    .hq-progress-bar { height: 4px; background: #d0ede9; position: relative; }
+    .hq-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0A7465, #17A19A, #41B3AA);
+      transition: width 0.5s cubic-bezier(.2,.8,.2,1);
+      box-shadow: 0 0 10px rgba(23, 161, 154, 0.5);
+    }
+    .hq-step-counter {
+      position: absolute; right: 32px; top: 14px;
+      font-size: 11px; font-weight: 500; color: #5a7f78; letter-spacing: 0.4px;
+    }
+
+    /* Body */
+    .hq-body { padding: 36px 32px 56px; max-width: 920px; margin: 0 auto; position: relative; }
+
+    /* Section */
+    .section { display: none; animation: fadeUp 0.45s ease; }
+    .section.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hq-section-tag {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: #e0f4f1; color: #0A7465;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.9px; text-transform: uppercase;
+      padding: 5px 13px; border-radius: 20px; margin-bottom: 10px;
+      border: 1px solid #c9e9e3;
+    }
+    .hq-section-dot { width: 6px; height: 6px; background: #17A19A; border-radius: 50%; box-shadow: 0 0 0 3px rgba(23,161,154,0.18); }
+
+    .hq-section-title {
+      font-size: 26px; font-weight: 600; color: #0D5746;
+      margin-bottom: 6px; line-height: 1.25; letter-spacing: -0.4px;
+    }
+    .hq-section-desc { font-size: 13.5px; color: #5a7f78; margin-bottom: 30px; font-weight: 400; line-height: 1.6; }
+
+    /* Question card */
+    .hq-q {
+      background: #fff;
+      border: 1px solid #e0ede9;
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(13, 87, 70, 0.04);
+      transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+      position: relative;
+    }
+    .hq-q::before {
+      content: "";
+      position: absolute; left: 0; top: 18px; bottom: 18px;
+      width: 3px; border-radius: 0 3px 3px 0;
+      background: linear-gradient(180deg, #17A19A, #41B3AA);
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .hq-q:hover { box-shadow: 0 8px 24px rgba(13, 87, 70, 0.08); transform: translateY(-1px); border-color: #c9e9e3; }
+    .hq-q:focus-within { border-color: #17A19A; box-shadow: 0 8px 24px rgba(23,161,154,0.14); }
+    .hq-q:focus-within::before { opacity: 1; }
+
+    .hq-q-label { font-size: 13.5px; font-weight: 500; color: #0A7465; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; }
+    .hq-q-num {
+      background: linear-gradient(135deg, #17A19A, #0A7465);
+      color: #fff; border-radius: 50%;
+      width: 22px; height: 22px;
+      font-size: 10.5px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 0;
+      box-shadow: 0 2px 6px rgba(10, 116, 101, 0.25);
+    }
+
+    .hq-input, .hq-textarea, .hq-select {
+      width: 100%; font-family: 'Poppins', sans-serif; font-size: 13.5px; color: #1a3532;
+      background: #f7faf9; border: 1px solid #c5e0dc; border-radius: 9px;
+      padding: 11px 14px; outline: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+      resize: vertical;
+    }
+    .hq-input:focus, .hq-textarea:focus, .hq-select:focus {
+      border-color: #17A19A; background: #fff;
+      box-shadow: 0 0 0 3px rgba(23,161,154,0.12);
+    }
+    .hq-textarea { min-height: 88px; line-height: 1.6; }
+
+    /* Chips */
+    .hq-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .hq-chip {
+      border: 1px solid #c5e0dc; border-radius: 22px;
+      padding: 8px 16px; font-size: 12px; font-family: 'Poppins', sans-serif;
+      color: #0A7465; background: #f7faf9;
+      cursor: pointer; transition: all 0.18s ease;
+      font-weight: 400;
+    }
+    .hq-chip:hover { background: #e0f4f1; border-color: #17A19A; transform: translateY(-1px); }
+    .hq-chip.active {
+      background: linear-gradient(135deg, #17A19A, #0A7465);
+      color: #fff; border-color: transparent; font-weight: 500;
+      box-shadow: 0 4px 10px rgba(10, 116, 101, 0.25);
+    }
+
+    /* Navigation */
+    .hq-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 34px; padding-top: 22px; border-top: 1px solid #d0ede9; }
+    .hq-btn {
+      font-family: 'Poppins', sans-serif; font-size: 13.5px; font-weight: 500;
+      padding: 11px 26px; border-radius: 9px; cursor: pointer; border: none;
+      transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .hq-btn-primary {
+      background: linear-gradient(135deg, #0A7465, #0D5746);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(10, 116, 101, 0.25);
+    }
+    .hq-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(10, 116, 101, 0.35); }
+    .hq-btn-primary:active { transform: translateY(0); }
+    .hq-btn-secondary { background: transparent; color: #0A7465; border: 1px solid #c5e0dc; }
+    .hq-btn-secondary:hover { background: #e0f4f1; border-color: #17A19A; }
+    .hq-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
+
+    /* Completion */
+    .hq-complete { text-align: center; padding: 60px 20px 80px; display: none; max-width: 640px; margin: 0 auto; }
+    .hq-complete.active { display: block; animation: fadeUp 0.5s ease; }
+    .hq-complete-icon {
+      width: 96px; height: 96px;
+      background: linear-gradient(135deg, #e0f4f1, #B3E0DD);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 22px;
+      box-shadow: 0 10px 30px rgba(23, 161, 154, 0.25);
+      position: relative;
+    }
+    .hq-complete-icon svg { width: 46px; height: 46px; }
+    .hq-complete-icon::after {
+      content: ""; position: absolute; inset: -8px;
+      border: 2px solid rgba(23, 161, 154, 0.3); border-radius: 50%;
+      animation: pulse 1.8s ease-out infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+    .hq-complete-title { font-size: 30px; font-weight: 600; color: #0D5746; margin-bottom: 12px; letter-spacing: -0.5px; }
+    .hq-complete-desc { font-size: 14px; color: #5a7f78; margin-bottom: 32px; line-height: 1.6; }
+
+    .hq-complete-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    .hq-loading { display: none; text-align: center; padding: 18px; }
+    .hq-loading.active { display: block; }
+    .hq-spinner { display: inline-block; width: 22px; height: 22px; border: 3px solid #d0ede9; border-top-color: #17A19A; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hq-error {
+      background: #fff5f5; border: 1px solid #fed7d7; color: #9b2c2c;
+      padding: 12px 16px; border-radius: 9px; font-size: 13px;
+      margin: 16px auto; max-width: 480px; display: none;
+    }
+    .hq-error.active { display: block; }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .hq-header { padding: 16px 18px; gap: 12px; }
+      .hq-logo-container { width: 86px; height: 46px; padding: 6px 10px; }
+      .hq-header-text h1 { font-size: 16px; }
+      .hq-body { padding: 24px 18px 40px; }
+      .hq-section-title { font-size: 22px; }
+      .hq-step-counter { right: 18px; top: 12px; }
+      .hq-q { padding: 18px 18px; }
+      .hq-nav { flex-wrap: wrap; gap: 10px; }
+      .hq-btn { padding: 10px 18px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="hq-wrap">
+    <header class="hq-header">
+      <div class="hq-logo-container">
+        <img src="logo.svg" alt="HAI Group">
+      </div>
+      <div class="hq-header-text">
+        <h1>Brief Digital</h1>
+        <p>Cuestionario de descubrimiento del proyecto</p>
+      </div>
+    </header>
+    <div class="hq-progress-bar">
+      <div class="hq-progress-fill" id="progressFill"></div>
+    </div>
+    <div class="hq-step-counter" id="stepCounter">Paso 1 de 7</div>
+
+    <main id="mainBody" class="hq-body">
+      <!-- SECTION 0 -->
+      <section class="section active" id="sec-0">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Información Base</div>
+        <h2 class="hq-section-title">Comencemos con lo básico</h2>
+        <p class="hq-section-desc">Cuéntanos sobre tu empresa y su contexto actual.</p>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q1"><span class="hq-q-num">1</span>Nombre de la empresa</label>
+          <input type="text" class="hq-input" id="q1">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q_contact_name"><span class="hq-q-num">2</span>Nombre de quien responde</label>
+          <input type="text" class="hq-input" id="q_contact_name">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q_contact_email"><span class="hq-q-num">3</span>Email de contacto</label>
+          <input type="email" class="hq-input" id="q_contact_email" placeholder="nombre@empresa.com">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q2"><span class="hq-q-num">4</span>Rubro / Industria principal</label>
+          <input type="text" class="hq-input" id="q2">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q3"><span class="hq-q-num">5</span>¿Cuántos años lleva operando?</label>
+          <input type="number" class="hq-input" id="q3">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q4"><span class="hq-q-num">6</span>Presencia geográfica (ciudades/países)</label>
+          <input type="text" class="hq-input" id="q4">
+        </div>
+        <div class="hq-nav">
+          <div></div>
+          <button class="hq-btn hq-btn-primary" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </section>
+
+      <!-- SECTION 1 -->
+      <section class="section" id="sec-1">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Situación Actual</div>
+        <h2 class="hq-section-title">Tu situación web actual</h2>
+        <p class="hq-section-desc">¿Cómo estás actualmente en el mundo digital?</p>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q5"><span class="hq-q-num">7</span>¿Cómo está tu presencia web actualmente?</label>
+          <input type="text" class="hq-input" id="q5" placeholder="Ej: Sitio desactualizado, sin web, blog en Wordpress...">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q6"><span class="hq-q-num">8</span>Servicios o productos principales</label>
+          <textarea class="hq-textarea" id="q6" placeholder="Describe en detalle los servicios que ofreces..."></textarea>
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q7"><span class="hq-q-num">9</span>¿Qué te diferencia de la competencia?</label>
+          <textarea class="hq-textarea" id="q7" placeholder="Cuéntanos tu propuesta de valor única..."></textarea>
+        </div>
+        <div class="hq-nav">
+          <button class="hq-btn hq-btn-secondary" onclick="navigate(-1)">← Atrás</button>
+          <button class="hq-btn hq-btn-primary" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="section" id="sec-2">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Clientes & Mercado</div>
+        <h2 class="hq-section-title">Tu mercado objetivo</h2>
+        <p class="hq-section-desc">¿A quién va dirigido tu servicio?</p>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q8"><span class="hq-q-num">10</span>Industrias o sectores de enfoque</label>
+          <input type="text" class="hq-input" id="q8" placeholder="Ej: Tecnología, Construcción, Salud...">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q9"><span class="hq-q-num">11</span>Casos de éxito o proyectos destacados</label>
+          <textarea class="hq-textarea" id="q9" placeholder="Comparte logros, clientes notables, números..."></textarea>
+        </div>
+        <div class="hq-q" data-chip-key="perfil_clientes">
+          <label class="hq-q-label"><span class="hq-q-num">12</span>Perfil de clientes objetivo (múltiples opciones)</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Startups / Emprendimientos</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">PyMEs</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Corporaciones grandes</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Profesionales independientes</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Sector público / Gobierno</button>
+          </div>
+        </div>
+        <div class="hq-nav">
+          <button class="hq-btn hq-btn-secondary" onclick="navigate(-1)">← Atrás</button>
+          <button class="hq-btn hq-btn-primary" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="section" id="sec-3">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Objetivos</div>
+        <h2 class="hq-section-title">Metas del nuevo sitio</h2>
+        <p class="hq-section-desc">¿Qué esperas lograr con esta web?</p>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q11"><span class="hq-q-num">13</span>Principal desafío del cliente o pain point</label>
+          <textarea class="hq-textarea" id="q11" placeholder="¿Cuál es el problema principal que resuelves?"></textarea>
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q12"><span class="hq-q-num">14</span>Resultado esperado luego del proyecto</label>
+          <textarea class="hq-textarea" id="q12" placeholder="¿Cómo mediremos el éxito?"></textarea>
+        </div>
+        <div class="hq-q" data-chip-key="objetivo_sitio">
+          <label class="hq-q-label"><span class="hq-q-num">15</span>¿Cuál es el objetivo principal del sitio?</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Captación de leads / Contactos</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">E-commerce / Venta online</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Branding / Posicionamiento</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Informativo / Blog / Recursos</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Reservas / Agendar citas</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Portafolio / Showcase de trabajos</button>
+          </div>
+        </div>
+        <div class="hq-nav">
+          <button class="hq-btn hq-btn-secondary" onclick="navigate(-1)">← Atrás</button>
+          <button class="hq-btn hq-btn-primary" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="section" id="sec-4">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Marca</div>
+        <h2 class="hq-section-title">Identidad y comunicación</h2>
+        <p class="hq-section-desc">¿Cómo quieres que te vea el mundo?</p>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q19"><span class="hq-q-num">16</span>Personalidad de la marca en 3-4 palabras</label>
+          <input type="text" class="hq-input" id="q19" placeholder="Ej: Innovador, confiable, accesible...">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q20"><span class="hq-q-num">17</span>Tres palabras clave que definen a la empresa</label>
+          <input type="text" class="hq-input" id="q20" placeholder="Ej: Profesional, Confianza, Resultados...">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q21"><span class="hq-q-num">18</span>¿Qué NO quieres que transmita tu marca?</label>
+          <textarea class="hq-textarea" id="q21" placeholder="Ej: Impersonal, débil, anticuado..."></textarea>
+        </div>
+        <div class="hq-q" data-chip-key="tono_comunicacion">
+          <label class="hq-q-label"><span class="hq-q-num">19</span>Tono de comunicación (múltiples opciones)</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Profesional / Formal</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Accesible / Cercano</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Innovador / Disruptivo</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Humano / Empático</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Corporativo / Serio</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Dinámico / Joven</button>
+          </div>
+        </div>
+        <div class="hq-nav">
+          <button class="hq-btn hq-btn-secondary" onclick="navigate(-1)">← Atrás</button>
+          <button class="hq-btn hq-btn-primary" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section class="section" id="sec-5">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Contenido</div>
+        <h2 class="hq-section-title">Estructura y recursos</h2>
+        <p class="hq-section-desc">¿Con qué contenido contamos?</p>
+        <div class="hq-q" data-chip-key="paginas_secciones">
+          <label class="hq-q-label"><span class="hq-q-num">20</span>Páginas/Secciones que necesita el sitio</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Home / Inicio</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Servicios / Productos</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Sobre Nosotros / Equipo</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Blog / Recursos / News</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Casos de Éxito / Portafolio</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Contacto / Formulario</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Precios / Planes</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">FAQ / Preguntas frecuentes</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Testimonios / Reseñas</button>
+          </div>
+        </div>
+        <div class="hq-q" data-chip-key="fotos_videos">
+          <label class="hq-q-label"><span class="hq-q-num">21</span>¿Con cuántas fotos/videos contamos?</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Muchas (50+) - Bien organizadas</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Suficientes (10-49) - Algunas uso inmediato</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Pocas (1-9) - Necesitaremos más</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Ninguna - Hay que producir todo</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Stock / Imágenes libres de uso</button>
+          </div>
+        </div>
+        <div class="hq-q" data-chip-key="estado_textos">
+          <label class="hq-q-label"><span class="hq-q-num">22</span>Estado actual de textos y copys</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Completos y listos para usar</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Parciales - Necesitan revisión</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Hay draft o notas sueltas</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Necesito ayuda para escribirlos</button>
+            <button type="button" class="hq-chip" onclick="toggleChipSingle(this)">Aún no están definidos</button>
+          </div>
+        </div>
+        <div class="hq-nav">
+          <button class="hq-btn hq-btn-secondary" onclick="navigate(-1)">← Atrás</button>
+          <button class="hq-btn hq-btn-primary" onclick="navigate(1)">Siguiente →</button>
+        </div>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section class="section" id="sec-6">
+        <div class="hq-section-tag"><span class="hq-section-dot"></span>Finalización</div>
+        <h2 class="hq-section-title">Últimos detalles importantes</h2>
+        <p class="hq-section-desc">Información clave para completar el proyecto.</p>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q26"><span class="hq-q-num">23</span>Fecha límite o hitos del proyecto</label>
+          <input type="text" class="hq-input" id="q26" placeholder="Ej: Marzo 2026, lanzamiento Q2...">
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q27"><span class="hq-q-num">24</span>¿Ya tienes dominio registrado? ¿Cuál es?</label>
+          <input type="text" class="hq-input" id="q27" placeholder="Ej: www.haigroup.com">
+        </div>
+        <div class="hq-q" data-chip-key="redes_sociales">
+          <label class="hq-q-label"><span class="hq-q-num">25</span>Redes sociales activas / presencia digital</label>
+          <div class="hq-chips">
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Instagram</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">LinkedIn</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Facebook</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">TikTok</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">YouTube</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">WhatsApp Business</button>
+            <button type="button" class="hq-chip" onclick="toggleChip(this)">Google Business Profile</button>
+          </div>
+        </div>
+        <div class="hq-q">
+          <label class="hq-q-label" for="q29"><span class="hq-q-num">26</span>Información adicional o comentarios</label>
+          <textarea class="hq-textarea" id="q29" placeholder="Algo más que debamos saber..."></textarea>
+        </div>
+        <div class="hq-error" id="errorBox"></div>
+        <div class="hq-nav">
+          <button class="hq-btn hq-btn-secondary" onclick="navigate(-1)">← Atrás</button>
+          <button class="hq-btn hq-btn-primary" id="btnSubmit" onclick="submitForm()">Enviar respuestas ✓</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- COMPLETION SCREEN -->
+    <section id="completeScreen" class="hq-complete">
+      <div class="hq-complete-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0A7465" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 12 10 18 20 6"></polyline>
+        </svg>
+      </div>
+      <h2 class="hq-complete-title">¡Respuestas enviadas!</h2>
+      <p class="hq-complete-desc" id="completeMessage">
+        Tu brief ha sido registrado correctamente. Pronto nos pondremos en contacto para los próximos pasos.
+        Puedes descargar un PDF con el resumen, o volver a editar alguna respuesta si lo necesitas.
+      </p>
+      <div class="hq-loading" id="loadingState">
+        <div class="hq-spinner"></div>
+        <p style="margin-top: 12px; font-size: 13px; color: #5a7f78;">Enviando…</p>
+      </div>
+      <div id="successState" style="display: none;">
+        <div class="hq-complete-actions">
+          <button class="hq-btn hq-btn-primary" onclick="downloadPDF()">📥 Descargar PDF del Brief</button>
+          <button class="hq-btn hq-btn-secondary" onclick="goBackToEdit()">✎ Volver y editar respuestas</button>
+        </div>
+        <p style="margin-top: 22px; font-size: 12px; color: #88b5af;">
+          Si editas tus respuestas, recuerda volver a enviar el formulario para que las recibamos actualizadas.
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* ============ CONFIG ============ */
+    const SECTIONS = 7;
+    const STORAGE_KEY = 'hai-brief-data';
+    const FORMSPREE_URL = 'https://formspree.io/f/mlgzbvdy';
+
+    /* Map of question IDs to friendly labels for the PDF/email */
+    const QUESTION_LABELS = {
+      q1:  'Nombre de la empresa',
+      q_contact_name: 'Nombre de quien responde',
+      q_contact_email: 'Email de contacto',
+      q2:  'Rubro / Industria principal',
+      q3:  'Años operando',
+      q4:  'Presencia geográfica',
+      q5:  'Presencia web actual',
+      q6:  'Servicios o productos principales',
+      q7:  'Diferenciador frente a la competencia',
+      q8:  'Industrias o sectores de enfoque',
+      q9:  'Casos de éxito o proyectos destacados',
+      perfil_clientes:    'Perfil de clientes objetivo',
+      q11: 'Principal desafío del cliente / pain point',
+      q12: 'Resultado esperado luego del proyecto',
+      objetivo_sitio:     'Objetivo principal del sitio',
+      q19: 'Personalidad de la marca',
+      q20: 'Palabras clave de la empresa',
+      q21: 'Lo que NO debe transmitir la marca',
+      tono_comunicacion:  'Tono de comunicación',
+      paginas_secciones:  'Páginas / Secciones del sitio',
+      fotos_videos:       'Fotos / videos disponibles',
+      estado_textos:      'Estado de los textos / copys',
+      q26: 'Fecha límite o hitos',
+      q27: 'Dominio registrado',
+      redes_sociales:     'Redes sociales activas',
+      q29: 'Información adicional / comentarios'
+    };
+
+    /* Order in which the answers appear in the PDF */
+    const QUESTION_ORDER = [
+      'Información Base',
+      ['q1','q_contact_name','q_contact_email','q2','q3','q4'],
+      'Situación Actual',
+      ['q5','q6','q7'],
+      'Clientes & Mercado',
+      ['q8','q9','perfil_clientes'],
+      'Objetivos',
+      ['q11','q12','objetivo_sitio'],
+      'Marca',
+      ['q19','q20','q21','tono_comunicacion'],
+      'Contenido',
+      ['paginas_secciones','fotos_videos','estado_textos'],
+      'Finalización',
+      ['q26','q27','redes_sociales','q29']
+    ];
+
+    let current = 0;
+    let currentFormData = {};
+
+    /* ============ STORAGE ============ */
+    function loadFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      let data;
+      try { data = JSON.parse(saved); } catch (e) { return; }
+
+      // Restore inputs/textareas
+      Object.entries(data.inputs || {}).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = value;
+      });
+      // Restore chips
+      Object.entries(data.chips || {}).forEach(([key, items]) => {
+        const wrapper = document.querySelector('[data-chip-key="' + key + '"]');
+        if (!wrapper) return;
+        wrapper.querySelectorAll('.hq-chip').forEach(chip => {
+          if (items.includes(chip.textContent.trim())) chip.classList.add('active');
+        });
+      });
+    }
+
+    function saveToStorage() {
+      const inputs = {};
+      document.querySelectorAll('input, textarea').forEach(el => {
+        if (el.id) inputs[el.id] = el.value;
+      });
+      const chips = {};
+      document.querySelectorAll('[data-chip-key]').forEach(wrapper => {
+        const key = wrapper.dataset.chipKey;
+        const active = [];
+        wrapper.querySelectorAll('.hq-chip.active').forEach(c => active.push(c.textContent.trim()));
+        chips[key] = active;
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ inputs, chips }));
+    }
+
+    /* ============ NAVIGATION ============ */
+    function updateProgress() {
+      document.getElementById('progressFill').style.width = ((current + 1) / SECTIONS * 100) + '%';
+      document.getElementById('stepCounter').textContent = 'Paso ' + (current + 1) + ' de ' + SECTIONS;
+    }
+
+    function navigate(dir) {
+      saveToStorage();
+      const sections = document.querySelectorAll('.section');
+      sections[current].classList.remove('active');
+      current = Math.max(0, Math.min(SECTIONS - 1, current + dir));
+      sections[current].classList.add('active');
+      updateProgress();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToSection(idx) {
+      const sections = document.querySelectorAll('.section');
+      sections[current].classList.remove('active');
+      current = idx;
+      sections[current].classList.add('active');
+      updateProgress();
+    }
+
+    /* ============ CHIPS ============ */
+    function toggleChip(btn) {
+      btn.classList.toggle('active');
+      saveToStorage();
+    }
+    function toggleChipSingle(btn) {
+      const parent = btn.closest('.hq-chips');
+      parent.querySelectorAll('.hq-chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      saveToStorage();
+    }
+
+    /* ============ DATA COLLECTION ============ */
+    function collectData() {
+      const data = {};
+      // Inputs / textareas
+      document.querySelectorAll('input, textarea').forEach(el => {
+        if (!el.id) return;
+        const value = (el.value || '').trim();
+        data[el.id] = value || '(sin respuesta)';
+      });
+      // Chip groups
+      document.querySelectorAll('[data-chip-key]').forEach(wrapper => {
+        const key = wrapper.dataset.chipKey;
+        const active = [];
+        wrapper.querySelectorAll('.hq-chip.active').forEach(c => active.push(c.textContent.trim()));
+        data[key] = active.length > 0 ? active.join(', ') : '(no seleccionado)';
+      });
+      return data;
+    }
+
+    /* ============ SUBMIT ============ */
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.classList.add('active');
+    }
+    function clearError() {
+      document.getElementById('errorBox').classList.remove('active');
+    }
+
+    function submitForm() {
+      clearError();
+      const submitBtn = document.getElementById('btnSubmit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enviando…';
+
+      currentFormData = collectData();
+
+      // Show completion screen with loading state
+      document.getElementById('mainBody').style.display = 'none';
+      document.getElementById('completeScreen').classList.add('active');
+      document.getElementById('loadingState').classList.add('active');
+      document.getElementById('successState').style.display = 'none';
+
+      // Build a friendly payload using human-readable labels for the email
+      const payload = new FormData();
+      payload.append('_subject', 'Nuevo Brief Digital — ' + (currentFormData.q1 || 'Sin nombre de empresa'));
+      if (currentFormData.q_contact_email && currentFormData.q_contact_email !== '(sin respuesta)') {
+        payload.append('_replyto', currentFormData.q_contact_email);
+      }
+
+      Object.entries(currentFormData).forEach(([key, value]) => {
+        const label = QUESTION_LABELS[key] || key;
+        payload.append(label, value);
+      });
+
+      fetch(FORMSPREE_URL, {
+        method: 'POST',
+        body: payload,
+        headers: { 'Accept': 'application/json' }
+      })
+      .then(response => {
+        document.getElementById('loadingState').classList.remove('active');
+        document.getElementById('successState').style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enviar respuestas ✓';
+
+        if (!response.ok) {
+          document.getElementById('completeMessage').innerHTML =
+            'Hubo un problema al enviar el formulario, pero igual puedes descargar tu PDF aquí abajo. ' +
+            'Por favor envíanoslo manualmente o intenta de nuevo más tarde.';
+        }
+      })
+      .catch(err => {
+        console.error('Error:', err);
+        document.getElementById('loadingState').classList.remove('active');
+        document.getElementById('successState').style.display = 'block';
+        document.getElementById('completeMessage').innerHTML =
+          'No pudimos enviar el formulario (posible problema de red). ' +
+          'Puedes descargar el PDF y enviárnoslo manualmente, o volver y reintentar.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enviar respuestas ✓';
+      });
+    }
+
+    /* ============ BACK TO EDIT ============ */
+    function goBackToEdit() {
+      document.getElementById('completeScreen').classList.remove('active');
+      document.getElementById('mainBody').style.display = 'block';
+      // Go back to the last section so the user can review the final block first
+      goToSection(SECTIONS - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ============ PDF ============ */
+    function downloadPDF() {
+      const data = currentFormData && Object.keys(currentFormData).length ? currentFormData : collectData();
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const marginX = 18;
+      const contentWidth = pageWidth - marginX * 2;
+      let y = 0;
+
+      // Brand colors
+      const cBrandDark  = [13, 87, 70];
+      const cBrandMain  = [10, 116, 101];
+      const cAccent     = [23, 161, 154];
+      const cText       = [26, 53, 50];
+      const cSubtle     = [90, 127, 120];
+      const cLine       = [208, 237, 233];
+
+      // ---- Header band ----
+      doc.setFillColor(...cBrandDark);
+      doc.rect(0, 0, pageWidth, 38, 'F');
+      doc.setFillColor(...cAccent);
+      doc.rect(0, 35, pageWidth, 3, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(20);
+      doc.text('Brief de Proyecto — HAI Group', marginX, 18);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(179, 224, 221);
+      const today = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+      doc.text('Cuestionario digital · ' + today, marginX, 26);
+      if (data.q1 && data.q1 !== '(sin respuesta)') {
+        doc.setTextColor(255,255,255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.text(String(data.q1), marginX, 32);
+      }
+      y = 50;
+
+      function ensureSpace(needed) {
+        if (y + needed > pageHeight - 18) {
+          // Footer on current page
+          drawFooter();
+          doc.addPage();
+          y = 20;
+        }
+      }
+
+      function drawFooter() {
+        const pageNum = doc.internal.getCurrentPageInfo().pageNumber;
+        const totalPages = doc.internal.getNumberOfPages();
+        doc.setDrawColor(...cLine);
+        doc.line(marginX, pageHeight - 14, pageWidth - marginX, pageHeight - 14);
+        doc.setFontSize(8);
+        doc.setTextColor(...cSubtle);
+        doc.setFont('helvetica', 'normal');
+        doc.text('HAI Group · Brief generado automáticamente', marginX, pageHeight - 9);
+        doc.text('Página ' + pageNum + ' de ' + totalPages, pageWidth - marginX, pageHeight - 9, { align: 'right' });
+      }
+
+      function drawSectionTitle(title) {
+        ensureSpace(18);
+        // accent dot + title
+        doc.setFillColor(...cAccent);
+        doc.circle(marginX + 1.5, y - 1.5, 1.5, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13);
+        doc.setTextColor(...cBrandDark);
+        doc.text(title.toUpperCase(), marginX + 6, y);
+        // underline
+        doc.setDrawColor(...cAccent);
+        doc.setLineWidth(0.5);
+        doc.line(marginX, y + 2, marginX + contentWidth, y + 2);
+        y += 9;
+      }
+
+      function drawQA(label, value) {
+        // Question label
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(...cBrandMain);
+        const labelLines = doc.splitTextToSize(label, contentWidth);
+        ensureSpace(labelLines.length * 5 + 6);
+        doc.text(labelLines, marginX, y);
+        y += labelLines.length * 5 + 1;
+
+        // Answer
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10.5);
+        const isEmpty = value === '(sin respuesta)' || value === '(no seleccionado)';
+        doc.setTextColor(...(isEmpty ? cSubtle : cText));
+        const valueLines = doc.splitTextToSize(String(value), contentWidth);
+        ensureSpace(valueLines.length * 5 + 4);
+        doc.text(valueLines, marginX, y);
+        y += valueLines.length * 5 + 5;
+
+        // Subtle separator
+        doc.setDrawColor(...cLine);
+        doc.setLineWidth(0.2);
+        doc.line(marginX, y - 2, marginX + contentWidth, y - 2);
+        y += 2;
+      }
+
+      // ---- Content ----
+      for (let i = 0; i < QUESTION_ORDER.length; i += 2) {
+        const sectionTitle = QUESTION_ORDER[i];
+        const fields = QUESTION_ORDER[i + 1];
+        drawSectionTitle(sectionTitle);
+        fields.forEach(id => {
+          const label = QUESTION_LABELS[id] || id;
+          const value = data[id] !== undefined ? data[id] : '(sin respuesta)';
+          drawQA(label, value);
+        });
+        y += 4;
+      }
+
+      // Footers on every page
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let p = 1; p <= totalPages; p++) {
+        doc.setPage(p);
+        drawFooter();
+      }
+
+      const empresa = (data.q1 && data.q1 !== '(sin respuesta)' ? String(data.q1) : 'HAI_Group')
+        .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'HAI_Group';
+      const stamp = new Date().toISOString().slice(0, 10);
+      doc.save('Brief_' + empresa + '_' + stamp + '.pdf');
+    }
+
+    /* ============ INIT ============ */
+    document.addEventListener('input',  saveToStorage);
+    document.addEventListener('change', saveToStorage);
+    loadFromStorage();
+    updateProgress();
+  </script>
+</body>
+</html>
